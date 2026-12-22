@@ -557,6 +557,7 @@ fn handle(mut stream: TcpStream) {
    let mut cookie = None;
    let public_studio_asset = req.method == "GET"
       && (req.path == "/studio/logo.png"
+         || req.path == "/studio/wallpaper"
          || req.path == "/studio/badges"
          || (req.path.starts_with("/studio/badge-asset/") && !req.path.contains("..")));
    if !public_studio_asset && let Some(token) = TOKEN.get() {

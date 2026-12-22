@@ -10,9 +10,9 @@
   const states = new Map();
 
   const cfg = phoenix.settings.define({
-    notifyJoins: { type: "toggle", title: "Notify Joins & Leaves", description: "Alert when someone enters or leaves your active voice channel.", default: true },
-    notifyMedia: { type: "toggle", title: "Notify Stream & Camera", description: "Alert when someone starts streaming or turns on camera in your voice channel.", default: true },
-    shortcuts: { type: "toggle", title: "Enable Voice Hotkeys", description: "Alt+Shift+M (Mute), Alt+Shift+D (Deafen), Alt+Shift+L (Leave) while focused.", default: true },
+    notifyJoins: { type: "switch", title: "Notify Joins & Leaves", description: "Alert when someone enters or leaves your active voice channel.", default: true },
+    notifyMedia: { type: "switch", title: "Notify Stream & Camera", description: "Alert when someone starts streaming or turns on camera in your voice channel.", default: true },
+    shortcuts: { type: "switch", title: "Enable Voice Hotkeys", description: "Alt+Shift+M (Mute), Alt+Shift+D (Deafen), Alt+Shift+L (Leave) while focused.", default: true },
   });
 
   void (async () => {

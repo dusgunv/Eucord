@@ -8,8 +8,8 @@
   let offAfk = null;
 
   const cfg = phoenix.settings.define({
-    keepDmCall: { type: "toggle", title: "Disable Solo DM Call Timeout", description: "Stops automatic disconnect when alone in a DM call.", default: true },
-    keepGuildVoice: { type: "toggle", title: "Disable Server AFK Timeout", description: "Prevents automatic movement to server AFK voice channels.", default: true },
+    keepDmCall: { type: "switch", title: "Disable Solo DM Call Timeout", description: "Stops automatic disconnect when alone in a DM call.", default: true },
+    keepGuildVoice: { type: "switch", title: "Disable Server AFK Timeout", description: "Prevents automatic movement to server AFK voice channels.", default: true },
   });
 
   const apply = () => {

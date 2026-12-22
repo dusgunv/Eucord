@@ -512,6 +512,7 @@ let past = [];
 let at = 0;
 
 // The cookie the token set carries on, so it doesn't need to stay in the address bar.
+const AUTH_TOKEN = new URLSearchParams(location.search).get('token') || '';
 if (location.search) window.history.replaceState(null, '', location.pathname);
 try { past = JSON.parse(localStorage.getItem('sunbird.past') || '[]'); } catch {}
 at = past.length;
@@ -521,8 +522,10 @@ function setOnline(ok, why = '') {
   $('status').textContent = ok ? 'Connected' : 'Disconnected' + (why ? ': ' + why : '');
 }
 
-async function api(path, opts) {
-  const res = await fetch(path, opts);
+async function api(path, opts = {}) {
+  const headers = Object.assign({}, opts.headers || {});
+  if (AUTH_TOKEN) headers['X-Sunbird-Token'] = AUTH_TOKEN;
+  const res = await fetch(path, Object.assign({ credentials: 'same-origin' }, opts, { headers }));
   const text = await res.text();
   if (!res.ok) throw new Error(text || res.statusText);
   setOnline(true);

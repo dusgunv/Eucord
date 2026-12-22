@@ -19,8 +19,8 @@
   const saveWatch = () => { try { phoenix.storage.set(WATCH_KEY, [...watched].slice(0, 64)); } catch {} };
 
   const cfg = phoenix.settings.define({
-    alertOnline: { type: "toggle", title: "Notify When Online", description: "Show a notification when a watched friend comes online.", default: true },
-    alertGame: { type: "toggle", title: "Notify Game Changes", description: "Show a notification when a watched friend starts playing a game.", default: true },
+    alertOnline: { type: "switch", title: "Notify When Online", description: "Show a notification when a watched friend comes online.", default: true },
+    alertGame: { type: "switch", title: "Notify Game Changes", description: "Show a notification when a watched friend starts playing a game.", default: true },
   });
 
   phoenix.gateway?.on?.("PRESENCE_UPDATE", (d) => {

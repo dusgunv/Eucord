@@ -952,13 +952,31 @@ fn do_install_phoenix(
    if install_plugins {
       if let Some(pdir) = plugins_dir(target) {
          if fs::create_dir_all(&pdir).is_ok() {
-            let mut written = 0usize;
-            for (name, bytes) in BUNDLED_PLUGINS {
-               if let Some(stem) = name.strip_suffix(".js") {
-                  if pdir.join(format!("{stem}.wasm")).is_file() {
+            // Clean out legacy pre-v2.0 Sunbird/Vencord/RAT plugins (.wasm and old .js)
+            // so only the clean v2.0 original Eucord plugin suite runs without clutter or errors.
+            let mut removed = 0usize;
+            if let Ok(entries) = fs::read_dir(&pdir) {
+               for entry in entries.flatten() {
+                  let path = entry.path();
+                  if !path.is_file() {
                      continue;
                   }
+                  let name = entry.file_name().to_string_lossy().to_string();
+                  let is_legacy = name.ends_with(".wasm")
+                     || name == "GetAllBadges.plugin.js"
+                     || name == "account-security-shield.js"
+                     || name == "link-inspector.js"
+                     || (name.ends_with(".js") && !name.starts_with("eucord-"));
+                  if is_legacy && fs::remove_file(&path).is_ok() {
+                     removed += 1;
+                  }
                }
+            }
+            if removed > 0 {
+               send_log(proxy, "info", format!("Cleaned {removed} legacy/outdated plugin file(s)."));
+            }
+            let mut written = 0usize;
+            for (name, bytes) in BUNDLED_PLUGINS {
                if fs::write(pdir.join(name), bytes).is_ok() {
                   written += 1;
                }

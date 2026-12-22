@@ -6,11 +6,11 @@
 
 A 100% original client mod, theme & wallpaper studio, and crash-safe plugin suite for **Standard Discord** (Stable, PTB, Canary) and **Discord Phoenix** (Rust + GPUI).
 
-[![Release](https://img.shields.io/github/v/release/dusgunv/Eucord?label=Release&style=flat-square&color=52c987)](https://github.com/dusgunv/Eucord/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/dusgunv/Eucord/total?label=Downloads&style=flat-square&color=72b9ad)](https://github.com/dusgunv/Eucord/releases/latest)
+[![Release](https://img.shields.io/github/v/release/dusgunv/Eucord?label=Release&style=flat-square&color=52c987&v=2.0.0)](https://github.com/dusgunv/Eucord/releases/tag/v2.0.0)
+[![Downloads](https://img.shields.io/github/downloads/dusgunv/Eucord/v2.0.0/total?label=Downloads&style=flat-square&color=72b9ad&v=2.0.0)](https://github.com/dusgunv/Eucord/releases/tag/v2.0.0)
 [![License](https://img.shields.io/badge/License-EUPL--1.2-e4c26b?style=flat-square)](LICENSE)
 
-[**Download (EucordInstaller.exe)**](https://github.com/dusgunv/Eucord/releases/latest/download/EucordInstaller.exe) · [**Releases**](https://github.com/dusgunv/Eucord/releases/latest) · [**Features**](#features)
+[**Download (EucordInstaller.exe)**](https://github.com/dusgunv/Eucord/releases/download/v2.0.0/EucordInstaller.exe) · [**Releases**](https://github.com/dusgunv/Eucord/releases/tag/v2.0.0) · [**Features**](#features)
 
 </div>
 

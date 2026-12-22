@@ -7,7 +7,7 @@
 (() => {
   const cfg = phoenix.settings.define({
     disableReplyPing: {
-      type: "toggle",
+      type: "switch",
       title: "Disable Reply Pings Automatically",
       description: "Turns off mention ping on replies unless you disable this switch.",
       default: false,

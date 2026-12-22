@@ -7,7 +7,7 @@
 (() => {
   const cfg = phoenix.settings.define({
     silentTyping: {
-      type: "toggle",
+      type: "switch",
       title: "Hide Typing Indicator",
       description: "Blocks outgoing POST /typing requests so others do not see 'is typing...'.",
       default: false,

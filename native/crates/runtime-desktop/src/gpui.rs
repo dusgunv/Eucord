@@ -1042,6 +1042,10 @@ fn run(action: Action, window: *mut c_void, app: *mut c_void) {
                mark_restart_required(&name);
             }
          },
+         Action::ToggleTheme(file) => {
+            let on = crate::looks::active_file().as_deref() != Some(file.as_str());
+            themes::toggle(file, on);
+         },
          Action::ImportThemeFile => themes::import_file(),
          Action::ImportThemeUrl => themes::import_url(),
          Action::DeleteTheme(file) => themes::confirm_delete(file),
@@ -1447,6 +1451,15 @@ impl Builder {
 
    fn h_row(&self, gap_px: f32, space_between: bool) -> RawDiv {
       self.h_row_gap(gpui_px(gap_px), space_between)
+   }
+
+   fn h_row_wrap(&self, gap_px: f32) -> RawDiv {
+      const FLEX_WRAP: u8 = 1;
+      let mut d = self.h_row(gap_px, false);
+      self.style_div(&mut d, |s| {
+         s.set(s.at.flex_wrap, FLEX_WRAP);
+      });
+      d
    }
 
    fn h_row_gap(&self, gap: u64, space_between: bool) -> RawDiv {
@@ -2705,8 +2718,25 @@ pub fn image_any(source: &str, width: f32, height: f32, radius: f32) -> Option<R
    image_sized(source, gpui_px(width), gpui_px(height), gpui_px(radius))
 }
 
+/// A full-size (`100% x 100%`) `img(source)` with optional opacity, used for
+/// click-through Eucord wallpaper overlays.
+pub fn image_full_any(source: &str, opacity: f32) -> Option<RawAnyElement> {
+   let full = fraction(1.0);
+   image_sized_with_opacity(source, full, full, gpui_px(0.0), Some(opacity.clamp(0.0, 1.0)))
+}
+
 /// [`image_any`] taking encoded [`gpui_px`] or [`gpui_rems`] lengths.
 fn image_sized(source: &str, width: u64, height: u64, radius: u64) -> Option<RawAnyElement> {
+   image_sized_with_opacity(source, width, height, radius, None)
+}
+
+fn image_sized_with_opacity(
+   source: &str,
+   width: u64,
+   height: u64,
+   radius: u64,
+   opacity: Option<f32>,
+) -> Option<RawAnyElement> {
    let sym = SYMBOLS.get()?;
    let img = IMG.get()?;
    let mut built = RawImg::zeroed();
@@ -2742,6 +2772,9 @@ fn image_sized(source: &str, width: u64, height: u64, radius: u64) -> Option<Raw
       s.length(s.at.size[1], height);
       s.lengths(&s.at.corner_radii, radius);
       s.float(s.at.flex_shrink, 0.0);
+      if let Some(alpha) = opacity {
+         s.float(s.at.opacity, alpha);
+      }
    }
    let mut any = MaybeUninit::<RawAnyElement>::uninit();
    // SAFETY: moves the `Img` into a 32-byte `AnyElement`.

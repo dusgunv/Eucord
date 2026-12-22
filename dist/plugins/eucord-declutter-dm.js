@@ -6,9 +6,9 @@
 (() => {
 const removers = [];
   const cfg = phoenix.settings.define({
-    hideNitro: { type: "toggle", title: "Hide Nitro Row", description: "Hides the Nitro tab in DMs.", default: true },
-    hideShop: { type: "toggle", title: "Hide Shop Row", description: "Hides the Shop tab in DMs.", default: true },
-    hideQuests: { type: "toggle", title: "Hide Quests Row", description: "Hides the Quests tab in DMs.", default: true },
+    hideNitro: { type: "switch", title: "Hide Nitro Row", description: "Hides the Nitro tab in DMs.", default: true },
+    hideShop: { type: "switch", title: "Hide Shop Row", description: "Hides the Shop tab in DMs.", default: true },
+    hideQuests: { type: "switch", title: "Hide Quests Row", description: "Hides the Quests tab in DMs.", default: true },
   });
   const apply = () => {
     try {

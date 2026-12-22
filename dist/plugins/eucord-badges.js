@@ -7,7 +7,7 @@
 (() => {
   const SERVER_URL = "https://eucord-badges.camexilekod.workers.dev/badges";
   const STUDIO_BADGES_URL = "http://127.0.0.1:4242/studio/badges";
-  const CACHE_KEY = "eucord_badges_cache_v2";
+  const CACHE_KEY = "eucord_badges_cache_v3";
   const HIDDEN_KEY = "eucord_badges_hidden_v2";
   const BADGE_ID_BASE = 1_500_000_000;
   const TTL_MS = 3 * 60 * 1000;
@@ -189,7 +189,7 @@
       },
     },
     showLocal: {
-      type: "toggle",
+      type: "switch",
       title: "Show Local Studio Badges",
       description: "Display badges uploaded in Eucord Badge Studio on your own profile.",
       default: true,
@@ -275,7 +275,7 @@
       const uid = myId || ctx.currentUserId;
       const list = uid ? badgesFor(uid) : [];
       const text = list.length
-        ? list.map((b, i) => `${i + 1}. ${b.name} — ${b.description}`).join("\n")
+        ? list.map((b, i) => `${i + 1}. ${b.name} â€” ${b.description}`).join("\n")
         : "No badges assigned yet. Open Settings -> Eucord -> Themes -> Badge Studio to upload your own!";
       await phoenix.ui.showSheet({ title: `Eucord Badges (${list.length})`, text, options: ["Close"] });
     },

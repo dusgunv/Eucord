@@ -805,16 +805,15 @@ pub(super) fn render_tab(b: &Builder, root: RawDiv) -> RawDiv {
 /// What the switches do, the import and folder buttons, and the last
 /// action's result.
 fn toolbar(b: &Builder, supported: bool) -> RawDiv {
-   let mut bar = b.card(10.0, 12.0, 10.0, 0.22);
-   let mut row = b.h_row(10.0, true);
+   let mut bar = b.card(10.0, 14.0, 10.0, 0.22);
    if let Some(about) = b.text_line(
       "Design wallpaper themes with Auto-Adjust, edit colors live, or manage .theme.css files.",
       b.theme.muted,
       13.0,
    ) {
-      row = b.push_div(row, about);
+      bar = b.push_div(bar, about);
    }
-   let mut actions = b.h_row(6.0, false);
+   let mut actions = b.h_row_wrap(8.0);
    for (id, label, variant, action) in [
       (
          "eucord-theme-studio",
@@ -849,8 +848,7 @@ fn toolbar(b: &Builder, supported: bool) -> RawDiv {
    ] {
       actions = b.push_button(actions, id, label, variant, BtnSize::Small, action);
    }
-   row = b.push_div(row, actions);
-   bar = b.push_div(bar, row);
+   bar = b.push_div(bar, actions);
 
    let notice = NOTICE
       .lock()
@@ -876,9 +874,10 @@ fn toolbar(b: &Builder, supported: bool) -> RawDiv {
    bar
 }
 
-/// A theme's name, description, author and file, with its delete button and
-/// switch.
+/// A theme's name, description, author and file, with its toggle button,
+/// settings gear, edit and delete controls.
 fn card(b: &Builder, theme: ThemeFile, active: Option<&str>, supported: bool) -> RawDiv {
+   let is_on = active == Some(theme.file.as_str());
    let mut desc = theme.description.unwrap_or_default();
    for part in theme
       .author
@@ -893,6 +892,19 @@ fn card(b: &Builder, theme: ThemeFile, active: Option<&str>, supported: bool) ->
    }
    let text = card_text(b, &theme.name, &desc, None);
    let mut controls = b.h_row(8.0, false);
+   let (toggle_label, toggle_variant) = if is_on {
+      ("Active (Disable)", BtnVariant::Primary)
+   } else {
+      ("Enable", BtnVariant::Secondary)
+   };
+   controls = b.push_button(
+      controls,
+      &format!("eucord-theme-btn-{}", theme.file),
+      toggle_label,
+      toggle_variant,
+      BtnSize::Small,
+      Action::ToggleTheme(theme.file.clone()),
+   );
    if theme.settings
       && let Some(gear) = b.icon_button(
          GEAR_SVG,
@@ -917,7 +929,7 @@ fn card(b: &Builder, theme: ThemeFile, active: Option<&str>, supported: bool) ->
             &format!("sunbird-theme-{}", theme.file),
             "",
             None,
-            active == Some(theme.file.as_str()),
+            is_on,
             Action::ToggleTheme(theme.file),
          ),
       );

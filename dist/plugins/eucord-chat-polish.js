@@ -7,13 +7,13 @@
 (() => {
   const cfg = phoenix.settings.define({
     dedentCode: {
-      type: "toggle",
+      type: "switch",
       title: "Auto-Dedent Code Blocks",
       description: "Strips accidental common leading spaces inside triple-backtick code blocks.",
       default: true,
     },
     guardMaskedLinks: {
-      type: "toggle",
+      type: "switch",
       title: "Unwrap Mismatched Masked Links",
       description: "Prevents accidentally pasting a link whose label points to a different domain.",
       default: true,

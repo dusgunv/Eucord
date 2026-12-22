@@ -238,7 +238,7 @@ fn redact_secrets(registry: &Registry<'_>) {
 /// The kind of setting `key` that `spec` describes.
 fn setting_kind<'js>(ctx: &Ctx<'js>, key: &str, spec: &Object<'js>) -> rquickjs::Result<Kind<'js>> {
    Ok(match spec.get::<_, String>("type")?.as_str() {
-      "switch" => Kind::Switch(spec.get::<_, Option<bool>>("default")?.unwrap_or_default()),
+      "switch" | "toggle" => Kind::Switch(spec.get::<_, Option<bool>>("default")?.unwrap_or_default()),
       "text" => {
          Kind::Text(
             spec

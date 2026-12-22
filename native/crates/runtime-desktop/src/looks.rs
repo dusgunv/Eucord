@@ -51,6 +51,7 @@ pub fn apply_file(owner: Owner, file: &str) -> Result<(), String> {
       owner,
       file: Some(file.to_owned()),
    });
+   crate::studio::set_wallpaper_active(true);
    Ok(())
 }
 
@@ -63,6 +64,7 @@ pub fn set_css(owner: Owner, css: &str) -> bool {
 
 pub fn clear_theme() {
    *THEME.lock().unwrap_or_else(PoisonError::into_inner) = None;
+   crate::studio::set_wallpaper_active(false);
    gpui_theme::clear();
 }
 

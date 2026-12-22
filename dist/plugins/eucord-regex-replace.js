@@ -6,14 +6,14 @@
 "use strict";
 (() => {
 const MAP = [
-    [/:shrug:/g, "¯\\_(ツ)_/¯"],
-    [/:tableflip:/g, "(╯°□°)╯︵ ┻━┻"],
-    [/:unflip:/g, "┬─┬ノ( º _ ºノ)"],
-    [/:lenny:/g, "( ͡° ͜ʖ ͡°)"],
-    [/:eucat:/g, "(=^･ω･^=)"],
+    [/:shrug:/g, "Â¯\\_(ãƒ„)_/Â¯"],
+    [/:tableflip:/g, "(â•¯Â°â–¡Â°)â•¯ï¸µ â”»â”â”»"],
+    [/:unflip:/g, "â”¬â”€â”¬ãƒ( Âº _ Âºãƒ)"],
+    [/:lenny:/g, "( Í¡Â° ÍœÊ– Í¡Â°)"],
+    [/:eucat:/g, "(=^ï½¥Ï‰ï½¥^=)"],
   ];
   const cfg = phoenix.settings.define({
-    enabled: { type: "toggle", title: "Expand Text Shortcuts", description: "Replaces :shrug:, :tableflip:, :unflip:, :lenny:, :eucat: on send.", default: true },
+    enabled: { type: "switch", title: "Expand Text Shortcuts", description: "Replaces :shrug:, :tableflip:, :unflip:, :lenny:, :eucat: on send.", default: true },
   });
   phoenix.messages?.onBeforeSend?.((draft) => {
     try {

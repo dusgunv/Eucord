@@ -30,7 +30,7 @@
 
   const cfg = phoenix.settings.define({
     autoCleanOutgoing: {
-      type: "toggle",
+      type: "switch",
       title: "Auto-Clean Outgoing Links",
       description: "Strips tracking query parameters from links you send automatically.",
       default: true,

@@ -933,16 +933,38 @@ fn decode_drop_layout(
 /// newly installed `ManaTheme`.
 fn locate_sync_theme(ix: &Index<'_>, set_global: usize) -> Found<usize> {
    let func = ix.func(set_global)?;
-   let shadow_loaders: Vec<usize> = ix
+   let mut shadow_loaders: Vec<usize> = ix
       .literal(b"shadow-low")
       .iter()
       .map(|f| f.start)
       .collect();
+   shadow_loaders.sort_unstable();
+   shadow_loaders.dedup();
+   let mut gpui_theme_loaders: Vec<usize> = ix
+      .literal(b"gpui_base::theme::Theme")
+      .iter()
+      .map(|f| f.start)
+      .collect();
+   gpui_theme_loaders.sort_unstable();
+   gpui_theme_loaders.dedup();
+   let is_sync_theme = |addr: usize| -> bool {
+      if shadow_loaders.binary_search(&addr).is_ok()
+         || gpui_theme_loaders.binary_search(&addr).is_ok()
+      {
+         return true;
+      }
+      ix.func(addr).is_ok_and(|callee| {
+         callee.calls().iter().any(|call| {
+            shadow_loaders.binary_search(call).is_ok()
+               || gpui_theme_loaders.binary_search(call).is_ok()
+         })
+      })
+   };
    let mut next_callees = Vec::new();
    for caller in func.callers() {
       let calls = caller.calls();
       for pair in calls.windows(2) {
-         if pair[0] == set_global && shadow_loaders.binary_search(&pair[1]).is_ok() {
+         if pair[0] == set_global && is_sync_theme(pair[1]) {
             next_callees.push(pair[1]);
          }
       }

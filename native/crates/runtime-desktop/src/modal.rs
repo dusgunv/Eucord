@@ -3509,6 +3509,14 @@ unsafe extern "C" fn overlay_render_detour(
    }
    gpui::with_app(app, || {
       start_frame();
+      // Click-through ambient wallpaper overlay (renders below modals & notices).
+      if !sret.is_null() {
+         let _ = std::panic::catch_unwind(|| {
+            if let Some(wallpaper) = crate::studio::build_wallpaper_layer() {
+               push_overlay(sret, wallpaper);
+            }
+         });
+      }
       // Before the page is built, so this frame draws where the pointer is.
       let sliding = crate::slider::step();
       push_modal(sret, window, cx);

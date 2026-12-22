@@ -20,7 +20,7 @@
 
   const cfg = phoenix.settings.define({
     notifyChanges: {
-      type: "toggle",
+      type: "switch",
       title: "Notify Relationship & Server Changes",
       description: "Show a compact toast when a friend is removed or a server changes.",
       default: true,

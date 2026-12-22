@@ -6,9 +6,9 @@
 "use strict";
 (() => {
 const cfg = phoenix.settings.define({
-    fixX: { type: "toggle", title: "Fix X / Twitter Embeds (fxtwitter)", description: "Converts x.com / twitter.com links before sending.", default: false },
-    fixTikTok: { type: "toggle", title: "Fix TikTok Embeds (vxtiktok)", description: "Converts tiktok.com links before sending.", default: false },
-    fixInstagram: { type: "toggle", title: "Fix Instagram Embeds (ddinstagram)", description: "Converts instagram.com post/reel links before sending.", default: false },
+    fixX: { type: "switch", title: "Fix X / Twitter Embeds (fxtwitter)", description: "Converts x.com / twitter.com links before sending.", default: false },
+    fixTikTok: { type: "switch", title: "Fix TikTok Embeds (vxtiktok)", description: "Converts tiktok.com links before sending.", default: false },
+    fixInstagram: { type: "switch", title: "Fix Instagram Embeds (ddinstagram)", description: "Converts instagram.com post/reel links before sending.", default: false },
   });
   phoenix.messages?.onBeforeSend?.((draft) => {
     try {

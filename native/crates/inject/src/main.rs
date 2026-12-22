@@ -1174,7 +1174,7 @@ mod windows {
          && !self_updated
          && !no_update
          && (force_update || auto_update(&local, &app))
-         && maybe_eucord_update(&local, &home, &app, &launcher, &dll, no_prompt)
+         && maybe_eucord_update(&local, &home, &app, &launcher, &dll, force_update, no_prompt)
       {
          return Ok(());
       }
@@ -1191,7 +1191,7 @@ mod windows {
       )
    }
 
-   const EUCORD_RELEASE: &str = "1.4.4";
+   const EUCORD_RELEASE: &str = "2.0.0";
 
    fn release_parts(version: &str) -> Option<Vec<u32>> {
       let trimmed = version.trim().trim_start_matches(['v', 'V']);
@@ -1224,6 +1224,7 @@ mod windows {
       app: &Path,
       launcher: &Path,
       dll: &Path,
+      force_update: bool,
       no_prompt: bool,
    ) -> bool {
       let Ok(raw) = crate::http::text(crate::eucord_update::MANIFEST_URL, Duration::from_secs(5))
@@ -1361,7 +1362,9 @@ mod windows {
       });
 
       if let Some(err) = dll_error {
-         alert(&err);
+         if force_update || !dll.is_file() {
+            alert(&err);
+         }
          return false;
       }
 
