@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "eucord-badges",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-17",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "kv_namespaces": [
+    {
+      "binding": "BADGES",
+      "id": "9a9b2ed8b128464a93b1a10da8cecc86"
+    }
+  ]
+}

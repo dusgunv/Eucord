@@ -1,0 +1,57 @@
+Eucord (Native Discord Phoenix Edition)
+=======================================
+
+Based on Sunbird (https://github.com/sunbird-tools/sunbird)
+Licensed under the European Union Public Licence v. 1.2 (EUPL-1.2).
+See LICENSE-EUPL-1.2.txt for full license terms.
+
+Summary of modifications from upstream Sunbird:
+- Rebranded launcher, runtime DLL, tray UI, Windows VERSIONINFO, shortcuts, and
+  in-Discord Settings pages to Eucord (preserving EUPL-1.2 attribution).
+- Disabled Discord access-gate bypass (`open_access_gate`, `open_gate_only`,
+  `close_enforced`), build-expiry bypass (`remove_build_expiry`), `--gate-only`
+  mode, and the `(access gate only)` shortcut.
+- Disabled `staff` flag override (`flag_override`) and removed the Staff Unlock
+  and Developer Mode toggles.
+- Disabled Nitro stream-quality, emoji, and sticker premium-gate patches.
+- Disabled upstream auto-updating of the launcher and DLL so the local
+  `eucord.exe` and `eucord.dll` are never replaced automatically.
+- Added `Discord-PhoenixData` sibling data directory support for Phoenix 2.0.1014xx+,
+  `locators.json` backup in `%LOCALAPPDATA%\Eucord`, automatic clearing of stale
+  `boot-state` / `handoff.toml` markers, shortcut routing for Discord's root
+  launcher, and a restart-required banner on plugin/theme changes.
+- Added standalone GUI installer `EucordInstaller.exe` (`installer/`).
+- Fixed Phoenix 2.0.101652 locators for `modal::overlay_render` (hooking the
+  shared overlay list with main-window scope), `voice_controls::leave`
+  (inlined label wrapper callers), and `settings::user_settings_set`
+  (`ops/settings/edits.rs`).
+- Added optional `disable_hevc_av1` setting in `codecs.rs` and General settings
+  to work around corrupted DXVA H.265/AV1 stream decoding on AMD Polaris GPUs.
+- Localized the Eucord in-Discord UI (including Themes, Updater, modals,
+  keybinds, and notices), 83 plugin display titles, 76 catalog/registry plugin
+  descriptions, 272+ internal setting/option/menu/toast strings across the 72
+  official plugins, and 30 `message-logger` strings to Turkish (`gpui/tr.rs`).
+- Added 7 Turkish QuickJS plugins under `dist/plugins/` (including
+  `ozel-rozetler.js` v1.3.0 displaying server-backed Eucord badges in Discord's
+  native clickable Badge Directory modal with custom description, rarity, and 14
+  animated emoji.gg GIF presets; writes are strictly owner-only (verified on the
+  Cloudflare Worker via SHA-256 `ADMIN_KEY_HASH`, never embedded in the plugin
+  or installer, and never sending Discord tokens), plus `badge-server/`
+  (including an Equibadges-compatible `GET /equibadges` endpoint) and
+  `vencord-plugin/eucordBadges/`.
+
+Usage:
+1. Double-click `EucordInstaller.exe` and click **Eucord'u Kur** (or keep
+   `eucord.exe` and `eucord.dll` in the same folder and double-click `eucord.exe`).
+2. It copies `eucord.exe` and `eucord.dll` to `%LOCALAPPDATA%\Eucord`, creates
+   `Eucord` shortcuts on your Desktop and Start Menu, and routes Discord's
+   shortcut to Eucord.
+3. Select your Discord Phoenix install (e.g. `Discord 2.0.101652`). If Discord
+   is already running, confirm restarting it with Eucord.
+4. Open Discord -> User Settings -> Eucord (Eucord, Plugins, Catalog, Themes,
+   Updater).
+
+Uninstall:
+Click **Kaldır** inside `EucordInstaller.exe` or run `eucord.exe --uninstall`
+(restores Discord's original shortcuts and removes `%LOCALAPPDATA%\Eucord`;
+Discord itself is never modified on disk).

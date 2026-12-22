@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Eucord Installer</title>
+<style>
+  :root {
+    --bg: #1b1a19;
+    --bg-2: #242220;
+    --bg-hover: #2d2a27;
+    --bg-deep: #141312;
+    --divider: rgba(255, 255, 255, 0.08);
+    --border: rgba(255, 255, 255, 0.1);
+    --text: #ece6dc;
+    --text-2: #b9b1a5;
+    --muted: #847d74;
+    --emerald: #52c987;
+    --emerald-soft: rgba(82, 201, 135, 0.11);
+    --emerald-border: rgba(82, 201, 135, 0.48);
+    --gold: #e4c26b;
+    --teal: #72b9ad;
+    --amber-bg: rgba(196, 138, 46, 0.13);
+    --amber-border: rgba(214, 154, 58, 0.62);
+    --amber-title: #f0b34f;
+    --amber-text: #e2d7c5;
+    --btn-install: #7fd18b;
+    --btn-install-h: #91de9c;
+    --btn-repair: #78bab4;
+    --btn-repair-h: #8bc9c3;
+    --btn-remove: #ef6c64;
+    --btn-remove-h: #f77f78;
+    --btn-launch: #cdc574;
+    --btn-launch-h: #dad286;
+    --btn-ink: #151413;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background:
+      radial-gradient(460px 210px at 8% -10%, rgba(82, 201, 135, 0.12), transparent 68%),
+      radial-gradient(360px 180px at 26% -12%, rgba(228, 194, 107, 0.08), transparent 70%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 13.5px;
+    line-height: 1.45;
+    user-select: none;
+    overflow: hidden;
+  }
+
+  .wrap {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 24px 30px 18px;
+    gap: 18px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .logo {
+    width: 60px;
+    height: 60px;
+    border-radius: 14px;
+    object-fit: cover;
+    flex-shrink: 0;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  }
+
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 27px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    background: linear-gradient(95deg, #62d996 0%, #e7c976 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .meta .ver {
+    color: var(--teal);
+    font-weight: 600;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 12px;
+  }
+  .meta .sep { opacity: 0.4; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+  .badge .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .badge.installed {
+    color: #7ee2a8;
+    background: var(--emerald-soft);
+    border-color: var(--emerald-border);
+  }
+  .badge.installed .dot {
+    background: var(--emerald);
+    box-shadow: 0 0 0 3px rgba(82, 201, 135, 0.2);
+  }
+
+  /* Official Download Notice */
+  .notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: var(--amber-bg);
+    border: 1px solid var(--amber-border);
+  }
+  .notice-icon {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    flex-shrink: 0;
+    color: var(--amber-title);
+  }
+  .notice-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--amber-title);
+    margin-bottom: 3px;
+  }
+  .notice-body {
+    font-size: 12.5px;
+    color: var(--amber-text);
+    line-height: 1.48;
+  }
+  .notice-body a {
+    color: #ffd080;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+  .notice-body a:hover { color: #ffe4b3; }
+
+  /* Installs section */
+  .section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    gap: 10px;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--divider);
+  }
+
+  .section-title {
+    margin: 0;
+    font-size: 17.5px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .refresh-btn {
+    background: var(--bg-2);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 110ms ease, border-color 110ms ease;
+  }
+  .refresh-btn:hover:not(:disabled) {
+    background: var(--bg-hover);
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+  .refresh-btn:disabled { opacity: 0.45; cursor: default; }
+
+  .installs {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-right: 2px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    padding: 9px 13px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    cursor: pointer;
+    text-align: left;
+    color: inherit;
+    font-family: inherit;
+    transition: background 110ms ease, border-color 110ms ease;
+  }
+  .row:hover {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.07);
+  }
+  .row.selected {
+    background: var(--emerald-soft);
+    border-color: var(--emerald-border);
+  }
+
+  .radio {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #33302d;
+    border: 1.5px solid #57524c;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    transition: border-color 110ms ease, background 110ms ease;
+  }
+  .row.selected .radio {
+    background: rgba(82, 201, 135, 0.22);
+    border-color: var(--emerald);
+  }
+  .row.selected .radio::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--emerald);
+  }
+
+  .row-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .row-path {
+    flex: 1;
+    min-width: 0;
+    font-size: 12.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-2);
+  }
+  .pill.ok {
+    color: #7ee2a8;
+    background: rgba(82, 201, 135, 0.16);
+  }
+  .pill.warn {
+    color: #f3bd63;
+    background: rgba(240, 179, 79, 0.16);
+  }
+
+  .empty {
+    padding: 20px;
+    border-radius: 8px;
+    background: var(--bg-2);
+    border: 1px dashed rgba(255, 255, 255, 0.16);
+    text-align: center;
+    color: var(--text-2);
+    font-size: 13px;
+  }
+
+  /* 4-button action bar */
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .btn {
+    height: 43px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--btn-ink);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: background 110ms ease, transform 70ms ease, opacity 110ms ease, box-shadow 110ms ease;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 2px 6px rgba(0, 0, 0, 0.24);
+  }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; box-shadow: none; }
+
+  .btn-install { background: var(--btn-install); }
+  .btn-install:hover:not(:disabled) { background: var(--btn-install-h); }
+  .btn-repair { background: var(--btn-repair); }
+  .btn-repair:hover:not(:disabled) { background: var(--btn-repair-h); }
+  .btn-remove { background: var(--btn-remove); }
+  .btn-remove:hover:not(:disabled) { background: var(--btn-remove-h); }
+  .btn-remove.armed { background: #d93c34; color: #fff; }
+  .btn-launch { background: var(--btn-launch); }
+  .btn-launch:hover:not(:disabled) { background: var(--btn-launch-h); }
+
+  /* Optional drawers (hidden by default so UI stays super crisp) */
+  .drawer {
+    display: none;
+    padding: 9px 12px;
+    border-radius: 7px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+  }
+  .drawer.open { display: flex; }
+
+  .opts-drawer {
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px 18px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    color: var(--text-2);
+  }
+  .chk {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+  }
+  .chk input {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    accent-color: var(--emerald);
+    cursor: pointer;
+  }
+
+  .log-drawer {
+    flex-direction: column;
+    background: var(--bg-deep);
+    max-height: 92px;
+    overflow-y: auto;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 11px;
+    line-height: 1.45;
+    user-select: text;
+  }
+  .log-line { white-space: pre-wrap; word-break: break-word; color: var(--text-2); }
+  .log-line .ts { color: var(--muted); margin-right: 6px; }
+  .log-line.ok { color: #7ee2a8; }
+  .log-line.warn { color: #f0b34f; }
+  .log-line.err { color: #f7847d; }
+
+  .bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .progress {
+    height: 2.5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+    display: none;
+  }
+  .progress.active { display: block; }
+  .progress::after {
+    content: "";
+    display: block;
+    width: 34%;
+    height: 100%;
+    background: linear-gradient(90deg, var(--emerald), var(--gold));
+    border-radius: 999px;
+    animation: slide 1.1s ease-in-out infinite;
+  }
+  @keyframes slide {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(320%); }
+  }
+
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12.5px;
+  }
+
+  .links {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: rgba(255, 255, 255, 0.25);
+  }
+  .link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--teal);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .link-btn:hover:not(:disabled) { color: #9ad8cd; text-decoration: underline; text-underline-offset: 2px; }
+  .link-btn:disabled { opacity: 0.4; cursor: default; }
+
+  .status {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .status.ok { color: #7ee2a8; }
+  .status.err { color: #f7847d; }
+
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(21, 20, 19, 0.28);
+    border-top-color: #151413;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <div class="brand">
+      <img class="logo" src="__LOGO_DATA_URI__" alt="Eucord" />
+      <div class="brand-text">
+        <h1>Eucord Installer</h1>
+        <div class="meta">
+          <span>Installer <span class="ver" id="verPill">v2.0.0</span></span>
+          <span class="sep">|</span>
+          <span>Phoenix &amp; Standard Discord <span class="ver" id="pkgSize">Offline</span></span>
+        </div>
+      </div>
+    </div>
+    <div class="badge" id="statusBadge">
+      <span class="dot"></span>
+      <span id="statusBadgeText">Checking</span>
+    </div>
+  </header>
+
+  <section class="notice">
+    <svg class="notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      <line x1="12" y1="8" x2="12" y2="12"/>
+      <line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+    <div>
+      <div class="notice-title">Official Download Notice</div>
+      <div class="notice-body">
+        The only official source for Eucord is <a onclick="openGithub()">github.com/dusgunv/Eucord</a>; files downloaded elsewhere may be unsafe.<br/>
+        If you got this from another site, uninstall it immediately, delete the files, and change your Discord password.
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title">Select a Discord Install</h2>
+      <button class="refresh-btn" id="refreshBtn" onclick="scan()">Refresh</button>
+    </div>
+    <div class="installs" id="installs"></div>
+  </section>
+
+  <div class="bottom">
+    <div class="actions">
+      <button class="btn btn-install" id="installBtn" onclick="doInstall()">Install</button>
+      <button class="btn btn-repair" id="repairBtn" onclick="doRepair()">Repair / Update</button>
+      <button class="btn btn-remove" id="uninstallBtn" onclick="doUninstall()">Uninstall</button>
+      <button class="btn btn-launch" id="launchBtn" onclick="doLaunch()">Open Discord</button>
+    </div>
+
+    <div class="progress" id="progress"></div>
+
+    <div class="drawer opts-drawer" id="optsDrawer">
+      <label class="chk"><input type="checkbox" id="installPlugins" checked /> <span id="installPluginsLbl">Install 142 original Eucord plugins</span></label>
+      <label class="chk"><input type="checkbox" id="fixStream" checked /> Stream fix (disable H.265/AV1)</label>
+      <label class="chk"><input type="checkbox" id="autoUpdate" checked /> Enable automatic updates</label>
+      <label class="chk"><input type="checkbox" id="launchAfter" checked /> Launch after install</label>
+    </div>
+
+    <div class="drawer log-drawer" id="log"></div>
+
+    <footer class="footer">
+      <div class="links">
+        <button class="link-btn" onclick="openGithub()">GitHub</button>
+        <span>|</span>
+        <button class="link-btn" id="pluginsBtn" onclick="openPlugins()">Plugins</button>
+        <span>|</span>
+        <button class="link-btn" id="optsBtn" onclick="toggleOpts()">Options</button>
+        <span>|</span>
+        <button class="link-btn" id="logBtn" onclick="toggleLog()">Log</button>
+      </div>
+      <div class="status" id="statusLine">Scanning installs...</div>
+    </footer>
+  </div>
+</div>
+
+<script>
+  let state = null;
+  let selectedTarget = null;
+  let busy = false;
+  let uninstallArmed = false;
+  let uninstallTimer = null;
+  let logOpen = false;
+  let optsOpen = false;
+
+  function send(payload) {
+    window.ipc.postMessage(JSON.stringify(payload));
+  }
+
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function setStatus(level, text) {
+    const el = document.getElementById("statusLine");
+    el.className = "status" + (level === "ok" ? " ok" : level === "err" ? " err" : "");
+    el.textContent = text;
+  }
+
+  function addLog(level, text) {
+    const box = document.getElementById("log");
+    const div = document.createElement("div");
+    div.className = "log-line " + level;
+    const ts = new Date().toTimeString().slice(0, 8);
+    div.innerHTML = '<span class="ts">[' + ts + ']</span>' + escapeHtml(text);
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+    if (level === "err" && !logOpen) toggleLog();
+  }
+
+  function toggleOpts() {
+    optsOpen = !optsOpen;
+    document.getElementById("optsDrawer").classList.toggle("open", optsOpen);
+    document.getElementById("optsBtn").textContent = optsOpen ? "Hide Options" : "Options";
+  }
+
+  function toggleLog() {
+    logOpen = !logOpen;
+    document.getElementById("log").classList.toggle("open", logOpen);
+    document.getElementById("logBtn").textContent = logOpen ? "Hide Log" : "Log";
+  }
+
+  function disarmUninstall() {
+    uninstallArmed = false;
+    if (uninstallTimer) { clearTimeout(uninstallTimer); uninstallTimer = null; }
+    const btn = document.getElementById("uninstallBtn");
+    btn.classList.remove("armed");
+    btn.textContent = "Uninstall";
+  }
+
+  function setBusy(next, label) {
+    busy = next;
+    disarmUninstall();
+    document.getElementById("progress").classList.toggle("active", next);
+    if (label) setStatus("info", label);
+    renderButtons(label);
+  }
+
+  function selectedItem() {
+    return state && state.installs.find(i => i.target_dir === selectedTarget);
+  }
+
+  function renderButtons(busyLabel) {
+    const item = selectedItem();
+    const hasTarget = Boolean(item);
+    const installed = Boolean(item && item.installed_here);
+    const installBtn = document.getElementById("installBtn");
+    if (busy && busyLabel) {
+      installBtn.innerHTML = '<span class="spinner"></span>Working...';
+    } else {
+      installBtn.textContent = installed ? "Reinstall" : "Install";
+    }
+    installBtn.disabled = busy || !hasTarget;
+    document.getElementById("repairBtn").disabled = busy || !hasTarget;
+    document.getElementById("uninstallBtn").disabled = busy || !installed;
+    document.getElementById("launchBtn").disabled = busy || !hasTarget;
+    document.getElementById("pluginsBtn").disabled = busy || !hasTarget;
+    document.getElementById("refreshBtn").disabled = busy;
+  }
+
+  function render() {
+    if (!state) return;
+    document.getElementById("verPill").textContent = "v" + state.version;
+    document.getElementById("pkgSize").textContent = state.dll_size_mb;
+    if (state.plugin_bundle_count) {
+      document.getElementById("installPluginsLbl").textContent =
+        "Install " + state.plugin_bundle_count + " original Eucord plugins";
+    }
+
+    const badge = document.getElementById("statusBadge");
+    const badgeText = document.getElementById("statusBadgeText");
+    badge.classList.toggle("installed", Boolean(state.installed));
+    badgeText.textContent = state.installed ? "Installed" : "Not Installed";
+
+    const list = document.getElementById("installs");
+    if (!state.installs.length) {
+      selectedTarget = null;
+      list.innerHTML =
+        '<div class="empty">No Discord or Discord Phoenix installation found on this PC.<br/>' +
+        'Install Discord or Discord Phoenix, then click <b>Refresh</b>.</div>';
+      setStatus("err", "Discord installation not found.");
+      renderButtons();
+      return;
+    }
+
+    const valid = state.installs.some(i => i.target_dir === selectedTarget);
+    if (!valid) {
+      const saved = state.saved_target && state.installs.find(
+        i => i.target_dir.toLowerCase() === state.saved_target.toLowerCase()
+      );
+      const rec = state.installs.find(i => i.recommended);
+      selectedTarget = (saved || rec || state.installs[0]).target_dir;
+    }
+
+    list.innerHTML = "";
+    for (const item of state.installs) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "row" + (item.target_dir === selectedTarget ? " selected" : "");
+      btn.onclick = () => {
+        if (busy) return;
+        selectedTarget = item.target_dir;
+        disarmUninstall();
+        render();
+      };
+
+      const flavorTag = item.flavor === "electron"
+        ? '<span class="pill">Standard</span>'
+        : '<span class="pill">Phoenix</span>';
+      let pill = '<span class="pill">' + escapeHtml(item.version) + '</span>';
+      if (item.fell_back_to_electron || item.has_handoff) {
+        pill = '<span class="pill warn">Needs repair</span>';
+      } else if (item.installed_here) {
+        pill = '<span class="pill ok">Installed · ' + escapeHtml(item.version) + '</span>';
+      }
+
+      btn.innerHTML =
+        '<div class="radio"></div>' +
+        '<span class="row-name">' + escapeHtml(item.label) + '</span>' +
+        flavorTag +
+        '<span class="row-path" title="' + escapeHtml(item.target_dir) + '">' + escapeHtml(item.target_dir) + '</span>' +
+        pill;
+      list.appendChild(btn);
+    }
+
+    if (!busy) {
+      setStatus("info", state.installed
+        ? "Installed · Settings → Eucord"
+        : "Ready · Offline installer");
+    }
+    renderButtons();
+  }
+
+  function scan() { send({ cmd: "scan" }); }
+
+  function doInstall() {
+    if (!selectedTarget || busy) return;
+    const launch = document.getElementById("launchAfter").checked;
+    const install_plugins = document.getElementById("installPlugins").checked;
+    const fix_stream = document.getElementById("fixStream").checked;
+    const auto_update = document.getElementById("autoUpdate").checked;
+    setBusy(true, launch ? "Installing and launching Discord..." : "Installing...");
+    send({ cmd: "install", target: selectedTarget, launch, install_plugins, fix_stream, auto_update });
+  }
+
+  function doRepair() {
+    if (!selectedTarget || busy) return;
+    setBusy(true, "Repairing and updating...");
+    send({ cmd: "repair", target: selectedTarget });
+  }
+
+  function doLaunch() {
+    if (!selectedTarget || busy) return;
+    setBusy(true, "Launching Discord with Eucord...");
+    send({ cmd: "launch", target: selectedTarget });
+  }
+
+  function doUninstall() {
+    const item = selectedItem();
+    if (busy || !item || !item.installed_here) return;
+    const btn = document.getElementById("uninstallBtn");
+    if (!uninstallArmed) {
+      uninstallArmed = true;
+      btn.classList.add("armed");
+      btn.textContent = "Confirm";
+      uninstallTimer = setTimeout(disarmUninstall, 4000);
+      return;
+    }
+    setBusy(true, "Uninstalling Eucord...");
+    send({ cmd: "uninstall", target: selectedTarget });
+  }
+
+  function openPlugins() { if (selectedTarget) send({ cmd: "open_plugins", target: selectedTarget }); }
+  function openGithub() { send({ cmd: "open_url", url: "https://github.com/dusgunv/Eucord" }); }
+
+  window.__eucordState = (next) => {
+    const first = state === null;
+    state = next;
+    render();
+    if (first) {
+      const count = next.installs.length;
+      addLog("info", "Found " + count + " Discord " + (count === 1 ? "installation." : "installations (Phoenix & Standard)."));
+    }
+  };
+
+  window.__eucordLog = (level, text) => {
+    addLog(level, text);
+    if (busy) setStatus("info", text);
+  };
+
+  window.__eucordDone = (ok, message) => {
+    setBusy(false);
+    setStatus(ok ? "ok" : "err", message);
+    addLog(ok ? "ok" : "err", message);
+  };
+
+  scan();
+</script>
+</body>
+</html>
