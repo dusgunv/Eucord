@@ -751,6 +751,99 @@ async function handlePutRelease(request, env) {
   return json({ ok: true, release: manifest }, 200, { "Cache-Control": "no-store" });
 }
 
+async function handleGetCatalogIndex(env) {
+  const stored = await env.BADGES.get("catalog", "json");
+  if (Array.isArray(stored) && stored.length > 0) {
+    return json(stored, 200, { "Cache-Control": "public, max-age=120" });
+  }
+  const release = await env.BADGES.get("release", "json");
+  const plugins = release && typeof release === "object" && release.plugins && typeof release.plugins === "object"
+    ? release.plugins
+    : {};
+  const list = Object.keys(plugins)
+    .filter((f) => /^[a-z0-9._-]+\.js$/i.test(f))
+    .sort()
+    .map((f) => {
+      const name = f.replace(/\.js$/i, "");
+      const title = name.replace(/^eucord-/, "").replace(/-/g, " ");
+      return {
+        name,
+        description: `Original Eucord plugin: ${title}.`,
+        format: "js",
+      };
+    });
+  return json(list, 200, { "Cache-Control": "public, max-age=120" });
+}
+
+async function handleGetCatalogPlugin(fileName, env) {
+  const clean = String(fileName || "").trim();
+  if (!/^[A-Za-z0-9._-]{1,64}\.js$/.test(clean) || clean.includes("..")) {
+    return json({ error: "Invalid plugin filename" }, 400);
+  }
+  const release = await env.BADGES.get("release", "json");
+  const asset = release && release.plugins && release.plugins[clean];
+  const targetUrl =
+    (asset && validReleaseUrl(asset.url)) ||
+    `https://github.com/dusgunv/Eucord/releases/download/updater-v2.0.0/${clean}`;
+  const upstream = await fetch(targetUrl, {
+    redirect: "follow",
+    headers: { "User-Agent": "Eucord-Catalog-Worker/2.0" },
+  });
+  if (!upstream.ok) {
+    return json({ error: `Plugin ${clean} unavailable (${upstream.status})` }, 404);
+  }
+  return new Response(upstream.body, {
+    status: 200,
+    headers: {
+      "Content-Type": "application/javascript; charset=utf-8",
+      "Cache-Control": "public, max-age=300",
+      ...CORS_HEADERS,
+    },
+  });
+}
+
+async function handleGetCatalogVersion(env) {
+  const release = await env.BADGES.get("release", "json");
+  const version = (release && typeof release.version === "string" && release.version) || "2.0.0";
+  return json(
+    {
+      loader: "0",
+      eucord_version: version,
+      loader_crcs: {},
+      launcher_crcs: {},
+      plugins: {},
+      wasm_plugins: {},
+      plugin_versions: {},
+      discord_loaders: {},
+    },
+    200,
+    { "Cache-Control": "public, max-age=60" },
+  );
+}
+
+async function handlePutCatalog(request, env) {
+  const auth = await readAuthenticatedJson(request, env);
+  if (auth.error) return auth.error;
+  const items = auth.payload.plugins;
+  if (!Array.isArray(items) || items.length > MAX_RELEASE_PLUGINS) {
+    return json({ error: "Invalid plugins array" }, 400);
+  }
+  const clean = [];
+  for (const item of items) {
+    if (!item || typeof item !== "object") continue;
+    const name = sanitizeSingleLine(item.name, 64);
+    const description = sanitizeSingleLine(item.description, MAX_DESC_LEN);
+    if (!/^[a-z0-9._-]+$/i.test(name)) continue;
+    clean.push({
+      name,
+      description: description || `Original Eucord plugin: ${name}.`,
+      format: "js",
+    });
+  }
+  await env.BADGES.put("catalog", JSON.stringify(clean));
+  return json({ ok: true, count: clean.length }, 200, { "Cache-Control": "no-store" });
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
@@ -801,6 +894,32 @@ export default {
 
     if (path === "/equibadges" || path === "/badges/flat") {
       if (request.method === "GET") return handleGetEquibadges(env);
+      return json({ error: "Method not allowed" }, 405);
+    }
+
+    if (path === "/catalog/plugins/index.json" || path === "/catalog/index.json") {
+      if (request.method === "GET") return handleGetCatalogIndex(env);
+      return json({ error: "Method not allowed" }, 405);
+    }
+
+    if (path === "/catalog") {
+      if (request.method === "GET") return handleGetCatalogIndex(env);
+      if (request.method === "PUT") return handlePutCatalog(request, env);
+      return json({ error: "Method not allowed" }, 405);
+    }
+
+    if (path.startsWith("/catalog/plugins/")) {
+      if (request.method === "GET") return handleGetCatalogPlugin(path.slice("/catalog/plugins/".length), env);
+      return json({ error: "Method not allowed" }, 405);
+    }
+
+    if (path === "/catalog/version.json") {
+      if (request.method === "GET") return handleGetCatalogVersion(env);
+      return json({ error: "Method not allowed" }, 405);
+    }
+
+    if (path === "/catalog/discord.json") {
+      if (request.method === "GET") return json({}, 200, { "Cache-Control": "public, max-age=300" });
       return json({ error: "Method not allowed" }, 405);
     }
 

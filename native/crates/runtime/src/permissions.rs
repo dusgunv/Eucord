@@ -178,7 +178,22 @@ fn discord_host(host: &str) -> bool {
 /// spells, so a badge path counts as that URL.
 const BADGE: &str = "phx_u_";
 
-/// The `https://` URL `hex` spells.
+fn is_local_badge_asset_url(url: &str) -> bool {
+   let Some(rest) = url.strip_prefix("http://127.0.0.1:") else {
+      return false;
+   };
+   let Some((port, path)) = rest.split_once('/') else {
+      return false;
+   };
+   !port.is_empty()
+      && port.bytes().all(|b| b.is_ascii_digit())
+      && path.starts_with("studio/badge-asset/")
+      && !path.contains("..")
+      && !path.contains('?')
+      && !path.contains('#')
+}
+
+/// The `https://` or local Badge Studio asset URL `hex` spells.
 #[must_use]
 pub fn badge_target(hex: &str) -> Option<String> {
    if hex.is_empty() || !hex.len().is_multiple_of(2) {
@@ -197,7 +212,7 @@ pub fn badge_target(hex: &str) -> Option<String> {
       .collect::<Option<Vec<u8>>>()?;
    String::from_utf8(bytes)
       .ok()
-      .filter(|url| url.starts_with("https://"))
+      .filter(|url| url.starts_with("https://") || is_local_badge_asset_url(url))
 }
 
 /// A host a client could connect to for a URL.

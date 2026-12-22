@@ -42,15 +42,15 @@
       return h1 && h2 && h1 !== h2 ? target : full;
     });
 
-  if (typeof phoenix.messages?.onBeforeSend === "function") {
-    phoenix.messages.onBeforeSend((draft) => {
+  if (typeof phoenix.messages?.onSend === "function") {
+    phoenix.messages.onSend((text) => {
       try {
-        let content = String(draft?.content ?? "");
+        let content = String(text ?? "");
         if (!content) return;
         const before = content;
         if (cfg.dedentCode && content.includes("```")) content = dedentFences(content);
         if (cfg.guardMaskedLinks && content.includes("](")) content = unwrapMismatched(content);
-        if (content !== before) return { content };
+        if (content !== before) return content;
       } catch {}
     });
   }

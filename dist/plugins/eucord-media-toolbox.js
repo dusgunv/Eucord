@@ -57,7 +57,7 @@
         } else if (pick === 1) {
           phoenix.ui.openUrl?.(items[0].url);
         } else if (firstText && opts[pick]?.startsWith("Copy Text File")) {
-          const res = await phoenix.http.fetch(firstText.url);
+          const res = await phoenix.fetch(firstText.url);
           if (res.ok) {
             phoenix.ui.copy(res.text());
             phoenix.ui.toast(`Copied contents of ${firstText.label}.`);

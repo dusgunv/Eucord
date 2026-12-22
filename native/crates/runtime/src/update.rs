@@ -40,18 +40,13 @@ use crate::{
 };
 /// This build's version, `<UTC commit date>-<short hash>` (`build.rs`).
 pub const VERSION: &str = env!("PHOENIX_VERSION");
-pub const SITE: &str = "https://sunbird.tools/";
-/// The stable channel's assets. Every channel's URL is built from this by
-/// [`Channel::assets`]; use [`assets`] for the running install's.
-pub const ASSETS: &str = "https://assets.sunbird.tools/";
-/// The released Windows launchers. Google Safe Browsing flagged the whole site
-/// for serving them unsigned, so GitHub serves them until they are signed.
-pub const RELEASES: &str = "https://github.com/sunbird-tools/sunbird/releases/latest/download/";
-/// The worker serves `web/discord.json` from main between site releases.
-/// Stable reads it until its archive holds a `discord.json`
-/// ([`discord_builds`]), and stable phones always do
-/// ([`Channel::android_builds`]).
-pub const DISCORD_BUILDS: &str = "https://update.sunbird.tools/discord.json";
+pub const SITE: &str = "https://github.com/dusgunv/Eucord";
+/// The stable channel's assets (Eucord native plugin catalog & manifest).
+pub const ASSETS: &str = "https://eucord-badges.camexilekod.workers.dev/catalog/";
+/// The released Windows launchers served from Eucord's GitHub Releases.
+pub const RELEASES: &str = "https://github.com/dusgunv/Eucord/releases/latest/download/";
+/// Supported Discord builds manifest served by Eucord's Worker.
+pub const DISCORD_BUILDS: &str = "https://eucord-badges.camexilekod.workers.dev/catalog/discord.json";
 
 /// Where `bundle-plugins.ts` reads the version from the loader the site ships.
 #[used]
@@ -100,10 +95,8 @@ impl Channel {
    /// The channel's base URL, ending in `/`.
    #[must_use]
    pub fn assets(self) -> String {
-      match self {
-         Self::Stable => ASSETS.to_owned(),
-         Self::Prerelease => format!("{ASSETS}prerelease/"),
-      }
+      let _ = self;
+      ASSETS.to_owned()
    }
 
    /// The channel's `web/discord.json`, from the build its `version.json`
@@ -416,10 +409,10 @@ impl Site {
             .map_err(|e| e.to_string());
       }
       if self.registry.names.contains(name) {
-         return Err(format!("{name} is incompatible with this Sunbird build"));
+         return Err(format!("{name} is incompatible with this Eucord build"));
       }
       if outdated(&self.loader) {
-         return Err(format!("update Sunbird to {} first", self.loader));
+         return Err(format!("update Eucord to {} first", self.loader));
       }
       if let Some(&crc) = self.wasm_plugins.get(name) {
          download_component(name, Some(crc)).map(crate::Code::Wasm)
@@ -1003,8 +996,8 @@ pub fn check_now() {
             let (line, toast) = loader_updates().development_note().map_or_else(
                || {
                   (
-                     format!("Sunbird {VERSION} is up to date."),
-                     "Sunbird is up to date",
+                     format!("Eucord {VERSION} is up to date."),
+                     "Eucord is up to date",
                   )
                },
                |note| {
@@ -1046,7 +1039,7 @@ pub fn apply() {
       let Some(update) = update else {
          log::info!("update apply: up to date ({VERSION})");
          drop(slot);
-         crate::toast("Sunbird is up to date");
+         crate::toast("Eucord is up to date");
          return;
       };
       // The site's plugins are built against its loader and can call API this
@@ -1059,7 +1052,7 @@ pub fn apply() {
             return;
          }
          let msg = format!(
-            "Sunbird {version} is available, {}.",
+            "Eucord {version} is available, {}.",
             platform.loader_update_hint()
          );
          slot.finish(Some(msg.clone()));

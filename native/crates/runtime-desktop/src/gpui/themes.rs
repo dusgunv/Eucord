@@ -63,7 +63,6 @@ use super::{
    plugins::{
       GEAR_SVG,
       card_text,
-      frame,
       grid,
    },
 };
@@ -874,8 +873,8 @@ fn toolbar(b: &Builder, supported: bool) -> RawDiv {
    bar
 }
 
-/// A theme's name, description, author and file, with its toggle button,
-/// settings gear, edit and delete controls.
+/// A theme's name, description, author and file, stacked cleanly over its
+/// Enable/Disable button, settings gear, edit, delete, and switch controls.
 fn card(b: &Builder, theme: ThemeFile, active: Option<&str>, supported: bool) -> RawDiv {
    let is_on = active == Some(theme.file.as_str());
    let mut desc = theme.description.unwrap_or_default();
@@ -890,10 +889,17 @@ fn card(b: &Builder, theme: ThemeFile, active: Option<&str>, supported: bool) ->
       }
       desc.push_str(&part);
    }
-   let text = card_text(b, &theme.name, &desc, None);
-   let mut controls = b.h_row(8.0, false);
+   let mut text = card_text(b, &theme.name, &desc, None);
+   b.style_div(&mut text, |s| {
+      s.length(s.at.size[0], super::W_FULL);
+      s.length(s.at.min_size[0], super::gpui_px(0.0));
+   });
+   let mut controls = b.h_row_wrap(8.0);
+   b.style_div(&mut controls, |s| {
+      s.length(s.at.size[0], super::W_FULL);
+   });
    let (toggle_label, toggle_variant) = if is_on {
-      ("Active (Disable)", BtnVariant::Primary)
+      ("Disable", BtnVariant::Primary)
    } else {
       ("Enable", BtnVariant::Secondary)
    };
@@ -934,7 +940,9 @@ fn card(b: &Builder, theme: ThemeFile, active: Option<&str>, supported: bool) ->
          ),
       );
    }
-   frame(b, text, controls)
+   let mut card = b.card_half(10.0, 14.0, 10.0, 0.24);
+   card = b.push_div(card, text);
+   b.push_div(card, controls)
 }
 
 #[cfg(test)]

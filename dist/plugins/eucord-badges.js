@@ -6,18 +6,21 @@
 "use strict";
 (() => {
   const SERVER_URL = "https://eucord-badges.camexilekod.workers.dev/badges";
-  const STUDIO_BADGES_URL = "http://127.0.0.1:4242/studio/badges";
-  const CACHE_KEY = "eucord_badges_cache_v3";
+  const STUDIO_PORTS = [4242, 4243, 4244];
+  const CACHE_KEY = "eucord_badges_cache_v4";
   const HIDDEN_KEY = "eucord_badges_hidden_v2";
   const BADGE_ID_BASE = 1_500_000_000;
-  const TTL_MS = 3 * 60 * 1000;
+  const REMOTE_TTL_MS = 3 * 60 * 1000;
+  const LOCAL_TTL_MS = 1500;
 
   let myId = null;
   let remoteUsers = {};
   let studioBadges = [];
   let hiddenMap = {};
-  let lastFetch = 0;
-  let inflight = null;
+  let lastRemoteFetch = 0;
+  let lastLocalFetch = 0;
+  let inflightRemote = null;
+  let inflightLocal = null;
 
   const safe = (fn, fallback) => {
     try { return fn(); } catch (e) { phoenix.log?.warn?.(`[eucord-badges] ${e}`); return fallback; }
@@ -53,12 +56,30 @@
     return Number.isInteger(n) && n >= BADGE_ID_BASE && n < 2_000_000_000;
   };
 
+  const cfg = phoenix.settings.define({
+    refresh: {
+      type: "button",
+      title: "Sync Badges Now",
+      description: "Fetch the latest shared badges and your local Badge Studio uploads.",
+      onPress: async () => {
+        const ok = await fetchAll(true);
+        phoenix.ui.toast(ok ? `Eucord badges synced (${studioBadges.length} Studio badge(s)).` : "Could not reach badge server.");
+      },
+    },
+    showLocal: {
+      type: "switch",
+      title: "Show Local Studio Badges",
+      description: "Display badges created in Eucord Badge Studio on your own profile.",
+      default: true,
+    },
+  });
+
   const loadCache = () => safe(() => {
     const c = phoenix.storage.get(CACHE_KEY);
     if (c && typeof c === "object") {
       if (c.users && typeof c.users === "object") remoteUsers = c.users;
       if (Array.isArray(c.studio)) studioBadges = c.studio;
-      lastFetch = Number(c.at) || 0;
+      lastRemoteFetch = Number(c.at) || 0;
     }
     const h = phoenix.storage.get(HIDDEN_KEY);
     if (h && typeof h === "object") hiddenMap = h;
@@ -66,60 +87,102 @@
   loadCache();
 
   const saveCache = () => safe(() => {
-    phoenix.storage.set(CACHE_KEY, { at: lastFetch, users: remoteUsers, studio: studioBadges });
+    phoenix.storage.set(CACHE_KEY, { at: lastRemoteFetch, users: remoteUsers, studio: studioBadges });
   });
 
+  const currentUserIdSync = () => {
+    if (myId) return myId;
+    try {
+      const uid = phoenix.here?.()?.userId;
+      if (uid) { myId = String(uid); return myId; }
+    } catch {}
+    return null;
+  };
+
   const refreshMe = async () => {
+    const syncId = currentUserIdSync();
+    if (syncId) return syncId;
     try {
       const me = await phoenix.discord.me();
-      if (me?.id) myId = String(me.id);
+      if (me?.id) { myId = String(me.id); return myId; }
+    } catch {}
+    try {
+      const res = await phoenix.discord.get("/users/@me");
+      const data = typeof res?.json === "function" ? res.json() : res;
+      if (data?.id) myId = String(data.id);
     } catch {}
     return myId;
   };
   void refreshMe();
 
   phoenix.onAccountSwitch?.((id) => { myId = id ? String(id) : null; });
+  phoenix.gateway?.onDispatch?.((event, data) => {
+    if (event === "READY" && data?.user?.id) myId = String(data.user.id);
+  });
 
-  const fetchAll = async (force = false) => {
-    if (!force && Date.now() - lastFetch < TTL_MS && Object.keys(remoteUsers).length > 0) return true;
-    if (inflight) return inflight;
-    inflight = (async () => {
+  const fetchLocalStudio = async (force = false) => {
+    if (!force && Date.now() - lastLocalFetch < LOCAL_TTL_MS) return true;
+    if (inflightLocal) return inflightLocal;
+    inflightLocal = (async () => {
+      let ok = false;
+      for (const port of STUDIO_PORTS) {
+        try {
+          const res = await phoenix.fetch(`http://127.0.0.1:${port}/studio/badges`);
+          if (res?.ok) {
+            const data = res.json();
+            if (Array.isArray(data?.badges)) {
+              studioBadges = data.badges.filter((b) => b && isValidBadgeUrl(b.url));
+              lastLocalFetch = Date.now();
+              saveCache();
+              ok = true;
+              break;
+            }
+          }
+        } catch {}
+      }
+      inflightLocal = null;
+      return ok;
+    })();
+    return inflightLocal;
+  };
+
+  const fetchRemote = async (force = false) => {
+    if (!force && Date.now() - lastRemoteFetch < REMOTE_TTL_MS) return true;
+    if (inflightRemote) return inflightRemote;
+    inflightRemote = (async () => {
       let ok = false;
       try {
-        const res = await phoenix.http.fetch(SERVER_URL);
-        if (res.ok) {
+        const res = await phoenix.fetch(SERVER_URL);
+        if (res?.ok) {
           const data = res.json();
           if (data?.users && typeof data.users === "object") {
             remoteUsers = data.users;
+            lastRemoteFetch = Date.now();
+            saveCache();
             ok = true;
           }
         }
       } catch {}
-      try {
-        const localRes = await phoenix.http.fetch(STUDIO_BADGES_URL);
-        if (localRes.ok) {
-          const data = localRes.json();
-          if (Array.isArray(data?.badges)) {
-            studioBadges = data.badges.filter((b) => b && isValidBadgeUrl(b.url));
-            ok = true;
-          }
-        }
-      } catch {}
-      if (ok) {
-        lastFetch = Date.now();
-        saveCache();
-      }
-      inflight = null;
+      inflightRemote = null;
       return ok;
     })();
-    return inflight;
+    return inflightRemote;
   };
 
-  const badgesFor = (uid) => {
+  const fetchAll = async (force = false) => {
+    const [a, b] = await Promise.all([fetchLocalStudio(force), fetchRemote(force)]);
+    return a || b;
+  };
+
+  // Warm cache right after startup so the very first profile click already has Studio badges.
+  void fetchAll(true);
+
+  const badgesFor = (uid, selfId) => {
     const list = [];
     const seen = new Set();
-    const push = (b) => {
+    const push = (b, isLocal) => {
       if (!b || !isValidBadgeUrl(b.url) || seen.has(b.url)) return;
+      if (isLocal && !cfg.showLocal) return;
       seen.add(b.url);
       list.push({
         name: String(b.name || "Eucord Badge").slice(0, 64),
@@ -129,12 +192,13 @@
         obtainedAt: String(b.obtainedAt || new Date().toISOString().slice(0, 10)),
       });
     };
-    if (uid && uid === myId) {
-      for (const b of studioBadges) push(b);
+    const me = selfId || currentUserIdSync();
+    if (uid && me && uid === me) {
+      for (const b of studioBadges) push(b, true);
     }
-    const remote = remoteUsers[uid];
+    const remote = uid ? remoteUsers[uid] : null;
     if (Array.isArray(remote)) {
-      for (const b of remote) push(b);
+      for (const b of remote) push(b, false);
     }
     return list;
   };
@@ -178,24 +242,6 @@
     return null;
   };
 
-  const cfg = phoenix.settings.define({
-    refresh: {
-      type: "button",
-      title: "Sync Badges Now",
-      description: "Fetch the latest shared badges and your local Badge Studio uploads.",
-      onPress: async () => {
-        const ok = await fetchAll(true);
-        phoenix.ui.toast(ok ? "Eucord badges synced." : "Could not reach badge server.");
-      },
-    },
-    showLocal: {
-      type: "switch",
-      title: "Show Local Studio Badges",
-      description: "Display badges uploaded in Eucord Badge Studio on your own profile.",
-      default: true,
-    },
-  });
-
   if (typeof phoenix.discord?.onRequest === "function") {
     phoenix.discord.onRequest({ method: "POST", pathPrefix: "/users/", pathSuffix: "/acknowledge" }, (req) => safe(() => {
       const r = parseRoute(req.path);
@@ -204,9 +250,10 @@
     phoenix.discord.onRequest({ method: "GET", pathPrefix: "/users/", pathIncludes: "/badges/" }, (req) => safe(() => {
       const r = parseRoute(req.path);
       if (r?.kind !== "badge" || !isSynth(r.badgeId)) return;
-      const uid = r.isMe ? myId : r.rawId;
+      const selfId = currentUserIdSync();
+      const uid = r.isMe ? selfId : r.rawId;
       if (!uid) return;
-      const found = badgesFor(uid).find((b) => hashId(`${uid}:${b.url}`) === r.badgeId);
+      const found = badgesFor(uid, selfId).find((b) => hashId(`${uid}:${b.url}`) === r.badgeId);
       if (!found) return;
       const hidden = Array.isArray(hiddenMap[uid]) && hiddenMap[uid].includes(r.badgeId);
       return { response: { status: 200, body: buildDirectoryBadge(uid, found, hidden) } };
@@ -220,9 +267,9 @@
       if (res.status < 200 || res.status >= 300) return;
       const data = res.json();
       if (!data || typeof data !== "object") return;
-      if (r.isMe && !myId && data.user?.id) myId = String(data.user.id);
-      const apply = (uid) => {
-        const list = (uid ? badgesFor(uid) : []).filter((b) => cfg.showLocal || !b.url.startsWith("http://127.0.0.1:"));
+      if (r.isMe && data.user?.id) myId = String(data.user.id);
+      const apply = (uid, selfId) => {
+        const list = uid ? badgesFor(uid, selfId) : [];
         if (!list.length) return undefined;
         const injected = list.map((b) => buildProfileBadge(uid, b));
         const ids = new Set(injected.map((x) => x.id));
@@ -230,12 +277,17 @@
         data.badges = [...injected, ...existing];
         return { body: data };
       };
-      const uid = r.isMe ? myId : r.rawId;
-      if (uid && Date.now() - lastFetch < TTL_MS) return apply(uid);
+      const syncSelf = currentUserIdSync();
+      const uid = r.isMe ? syncSelf : r.rawId;
+      if (uid && syncSelf && Date.now() - lastLocalFetch < LOCAL_TTL_MS && Date.now() - lastRemoteFetch < REMOTE_TTL_MS) {
+        return apply(uid, syncSelf);
+      }
       return (async () => {
-        await fetchAll(false);
-        const resolved = r.isMe ? await refreshMe() : r.rawId;
-        return apply(resolved);
+        const [fetchedSelf] = await Promise.all([refreshMe(), fetchAll(false)]);
+        const selfId = fetchedSelf || (r.isMe && data.user?.id ? String(data.user.id) : null);
+        if (selfId) myId = selfId;
+        const resolved = r.isMe ? (selfId || (data.user?.id ? String(data.user.id) : null)) : r.rawId;
+        return apply(resolved, selfId);
       })();
     }
     if (r.kind === "badges") {
@@ -243,8 +295,8 @@
       if (!missing && (res.status < 200 || res.status >= 300)) return;
       const data = missing ? {} : (res.json() ?? {});
       if (!data || typeof data !== "object") return;
-      const apply = (uid) => {
-        const list = (uid ? badgesFor(uid) : []).filter((b) => cfg.showLocal || !b.url.startsWith("http://127.0.0.1:"));
+      const apply = (uid, selfId) => {
+        const list = uid ? badgesFor(uid, selfId) : [];
         if (!list.length) return undefined;
         const injected = list.map((b) => buildDirectoryBadge(uid, b, false));
         const ids = new Set(injected.map((x) => Number(x.badge_id)));
@@ -252,17 +304,27 @@
         data.badges = [...injected, ...existing];
         return { status: missing ? 200 : res.status, body: data };
       };
-      const uid = r.isMe ? myId : r.rawId;
-      if (uid && Date.now() - lastFetch < TTL_MS) return apply(uid);
+      const syncSelf = currentUserIdSync();
+      const uid = r.isMe ? syncSelf : r.rawId;
+      if (uid && syncSelf && Date.now() - lastLocalFetch < LOCAL_TTL_MS && Date.now() - lastRemoteFetch < REMOTE_TTL_MS) {
+        return apply(uid, syncSelf);
+      }
       return (async () => {
-        await fetchAll(false);
-        const resolved = r.isMe ? await refreshMe() : r.rawId;
-        return apply(resolved);
+        const [selfId] = await Promise.all([refreshMe(), fetchAll(false)]);
+        const resolved = r.isMe ? selfId : r.rawId;
+        return apply(resolved, selfId);
       })();
     }
   });
 
   if (typeof phoenix.discord?.onResponse === "function") {
+    phoenix.discord.onResponse({ method: "GET", pathPrefix: "/users/@me" }, (res) => safe(() => {
+      if (res.status >= 200 && res.status < 300) {
+        const d = res.json();
+        if (d?.id) myId = String(d.id);
+        else if (d?.user?.id) myId = String(d.user.id);
+      }
+    }));
     phoenix.discord.onResponse({ method: "GET", pathPrefix: "/users/", pathIncludes: "/profile" }, onProfileOrBadges);
     phoenix.discord.onResponse({ method: "GET", pathPrefix: "/users/", pathIncludes: "/badges" }, onProfileOrBadges);
   }
@@ -271,11 +333,11 @@
     name: "eucord-badges",
     description: "Sync Eucord badges or view your active custom badges",
     execute: async (_args, ctx) => {
-      await fetchAll(true);
-      const uid = myId || ctx.currentUserId;
-      const list = uid ? badgesFor(uid) : [];
+      const [selfId] = await Promise.all([refreshMe(), fetchAll(true)]);
+      const uid = selfId || ctx.currentUserId;
+      const list = uid ? badgesFor(uid, selfId) : [];
       const text = list.length
-        ? list.map((b, i) => `${i + 1}. ${b.name} â€” ${b.description}`).join("\n")
+        ? list.map((b, i) => `${i + 1}. ${b.name} — ${b.description}`).join("\n")
         : "No badges assigned yet. Open Settings -> Eucord -> Themes -> Badge Studio to upload your own!";
       await phoenix.ui.showSheet({ title: `Eucord Badges (${list.length})`, text, options: ["Close"] });
     },

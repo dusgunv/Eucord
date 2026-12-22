@@ -1489,6 +1489,23 @@ impl Builder {
       d
    }
 
+   /// Half-width vertical card for 2-column grids so full-width text stacks
+   /// cleanly above a wrapping controls row without squeezing text vertically.
+   fn card_half(&self, gap_px: f32, pad_px: f32, radius_px: f32, border_alpha: f32) -> RawDiv {
+      const ALIGN_STRETCH: u8 = 6;
+      const JUSTIFY_SPACE_BETWEEN: u8 = 6;
+      let mut d = self.card(gap_px, pad_px, radius_px, border_alpha);
+      self.style_div(&mut d, |s| {
+         s.solid_background(chrome::Theme::alpha(self.theme.text, 0.03));
+         s.set(s.at.align_items, ALIGN_STRETCH);
+         s.set(s.at.justify_content, JUSTIFY_SPACE_BETWEEN);
+         s.length(s.at.size[0], fraction(0.5));
+         s.length(s.at.min_size[0], gpui_px(0.0));
+         s.float(s.at.flex_shrink, 1.0);
+      });
+      d
+   }
+
    /// Compact tinted tag matching Mana's 6px button geometry for non-confirmed
    /// desktop plugins, when `str_into_any` and `div_push_any` are available.
    fn compat_badge(&self, compat: DesktopCompat) -> Option<RawDiv> {

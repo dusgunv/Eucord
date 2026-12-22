@@ -302,6 +302,10 @@ impl Callee {
    }
 }
 
+const fn default_matcher_args() -> usize {
+   7
+}
+
 /// The code that lists and matches the built-ins.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct BuiltinCode {
@@ -315,10 +319,14 @@ pub struct BuiltinCode {
    /// calls: `convert` itself, or a shim calling it as `convert(out, entry,
    /// intl, intl_vtable, u32, bool)` with the last two read off `state`.
    pub make:         Callee,
-   /// `matcher(out, state, channel, text, len, intl, intl_vtable) ->
+   /// `matcher(out, state, channel, text, len, [extra0, extra1,] intl, intl_vtable) ->
    /// Option<Matched>`, `Matched` being the command, the section's `String`,
    /// a flag byte, then the `&str` after the name.
    pub matcher:      Callee,
+   /// How many integer/pointer arguments `matcher` takes (7 through 101557,
+   /// 9 from 101989 with two extra arguments before `intl` and `intl_vtable`).
+   #[serde(default = "default_matcher_args")]
+   pub matcher_args: usize,
    /// `by_id(out, state, channel, id, len, intl, intl_vtable) ->
    /// Option<Command>` for a `-{kind}` id.
    pub by_id:        Callee,
@@ -346,12 +354,13 @@ pub fn builtin_code(ix: &Index<'_>, table: &BuiltinTable) -> Found<BuiltinCode> 
    let collected = collect.calls();
    let (convert, make) = convert_of(ix, &collect).ok_or("no built-in command convert")?;
    let (convert, make) = (ix.func(convert)?, ix.func(make)?);
-   let matcher = ix
+   let matcher_func = ix
       .loaders(table.table..table.table + 1)
       .filter(|func| func.start != listing.start && func.calls().contains(&convert.start))
       .one("built-in command matcher")?;
-   let command_size = matched_layout(&matcher.flat_steps())?;
-   let matcher = Callee::of(ix, &matcher);
+   let command_size = matched_layout(&matcher_func.flat_steps())?;
+   let matcher_args = reached_arity(ix, &matcher_func).unwrap_or(7).max(7);
+   let matcher = Callee::of(ix, &matcher_func);
    let id_at = id_field(ix, matcher, command_size)?;
    let by_id = ix
       .funcs(ix.call_sites(convert.start))
@@ -362,7 +371,7 @@ pub fn builtin_code(ix: &Index<'_>, table: &BuiltinTable) -> Found<BuiltinCode> 
    for (func, most, what) in [
       (collect.start, 2, "collect"),
       (make.start, 5, "convert"),
-      (matcher.func, 7, "matcher"),
+      (matcher.func, 9, "matcher"),
       (by_id.start, 7, "lookup by id"),
    ] {
       at_most(ix, func, most, what)?;
@@ -372,6 +381,7 @@ pub fn builtin_code(ix: &Index<'_>, table: &BuiltinTable) -> Found<BuiltinCode> 
       convert: Callee::of(ix, &convert),
       make: Callee::of(ix, &make),
       matcher,
+      matcher_args,
       by_id: Callee::of(ix, &by_id),
       command_size,
       id_at,

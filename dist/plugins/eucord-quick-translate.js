@@ -24,7 +24,7 @@
 
   const translateText = async (text, tl) => {
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(text.slice(0, 1400))}`;
-    const res = await phoenix.http.fetch(url);
+    const res = await phoenix.fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = res.json();
     const translated = Array.isArray(data?.[0]) ? data[0].map((seg) => seg?.[0] || "").join("") : "";

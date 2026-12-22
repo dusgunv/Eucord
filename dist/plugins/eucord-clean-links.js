@@ -37,12 +37,13 @@
     },
   });
 
-  if (typeof phoenix.messages?.onBeforeSend === "function") {
-    phoenix.messages.onBeforeSend((draft) => {
+  if (typeof phoenix.messages?.onSend === "function") {
+    phoenix.messages.onSend((text) => {
       try {
-        if (!cfg.autoCleanOutgoing || !draft?.content || !draft.content.includes("?")) return;
-        const cleaned = draft.content.replace(URL_RE, cleanUrl);
-        if (cleaned !== draft.content) return { content: cleaned };
+        const content = String(text ?? "");
+        if (!cfg.autoCleanOutgoing || !content || !content.includes("?")) return;
+        const cleaned = content.replace(URL_RE, cleanUrl);
+        if (cleaned !== content) return cleaned;
       } catch {}
     });
   }

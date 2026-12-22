@@ -116,6 +116,8 @@ extern "C" fn init() {
 fn desktop() {
    logging();
    #[cfg(windows)]
+   install_crash_logger();
+   #[cfg(windows)]
    windows::name_timezone();
    #[cfg(target_os = "linux")]
    linux::name_timezone();
@@ -784,6 +786,131 @@ fn logging() {
    if log::set_logger(&Tee(Stderr)).is_ok() {
       log::set_max_level(log::LevelFilter::Info);
       std::panic::set_hook(Box::new(|info| log::error!("panic: {info}")));
+   }
+}
+
+#[cfg(windows)]
+fn install_crash_logger() {
+   use std::{
+      ffi::c_void,
+      io::Write as _,
+      sync::{
+         OnceLock,
+         atomic::{
+            AtomicBool,
+            Ordering,
+         },
+      },
+   };
+
+   #[repr(C)]
+   struct ExceptionRecord {
+      code:        u32,
+      flags:       u32,
+      record:      *const ExceptionRecord,
+      address:     *const c_void,
+      num_params:  u32,
+      _pad:        u32,
+      info:        [usize; 15],
+   }
+
+   #[repr(C)]
+   struct ExceptionPointers {
+      record:  *const ExceptionRecord,
+      context: *const c_void,
+   }
+
+   #[link(name = "kernel32")]
+   unsafe extern "system" {
+      fn AddVectoredExceptionHandler(
+         first: u32,
+         handler: unsafe extern "system" fn(*mut ExceptionPointers) -> i32,
+      ) -> *mut c_void;
+      fn GetModuleHandleExA(flags: u32, name: *const u8, out: *mut *mut c_void) -> i32;
+      fn GetModuleFileNameA(module: *mut c_void, buf: *mut u8, size: u32) -> u32;
+      fn RtlCaptureStackBackTrace(
+         skip: u32,
+         capture: u32,
+         out: *mut *mut c_void,
+         hash: *mut u32,
+      ) -> u16;
+   }
+
+   static CRASH_PATH: OnceLock<PathBuf> = OnceLock::new();
+   static LOGGED: AtomicBool = AtomicBool::new(false);
+   let _ = CRASH_PATH.set(home().join("eucord-crash.log"));
+
+   unsafe fn describe_addr(addr: *const c_void) -> String {
+      const FROM_ADDRESS: u32 = 4;
+      const UNCHANGED_REFCOUNT: u32 = 2;
+      let mut hmod: *mut c_void = std::ptr::null_mut();
+      if unsafe { GetModuleHandleExA(FROM_ADDRESS | UNCHANGED_REFCOUNT, addr.cast(), &raw mut hmod) } != 0
+         && !hmod.is_null()
+      {
+         let mut buf = [0u8; 260];
+         let len = unsafe { GetModuleFileNameA(hmod, buf.as_mut_ptr(), 260) } as usize;
+         let full = String::from_utf8_lossy(&buf[..len.min(buf.len())]);
+         let name = full.rsplit(['\\', '/']).next().unwrap_or(&full);
+         let rva = (addr as usize).wrapping_sub(hmod as usize);
+         return format!("{name}+{rva:#x} ({addr:p})");
+      }
+      format!("{addr:p}")
+   }
+
+   unsafe extern "system" fn handler(ptrs: *mut ExceptionPointers) -> i32 {
+      const EXCEPTION_CONTINUE_SEARCH: i32 = 0;
+      if ptrs.is_null() {
+         return EXCEPTION_CONTINUE_SEARCH;
+      }
+      let rec = unsafe { (*ptrs).record };
+      if rec.is_null() {
+         return EXCEPTION_CONTINUE_SEARCH;
+      }
+      let code = unsafe { (*rec).code };
+      let is_fatal = matches!(
+         code,
+         0xC000_0005 // ACCESS_VIOLATION
+         | 0xC000_001D // ILLEGAL_INSTRUCTION
+         | 0xC000_008C // ARRAY_BOUNDS_EXCEEDED
+         | 0xC000_0094 // INT_DIVIDE_BY_ZERO
+         | 0xC000_0096 // PRIVILEGED_INSTRUCTION
+         | 0xC000_00FD // STACK_OVERFLOW
+         | 0xC000_0374 // HEAP_CORRUPTION
+         | 0xC000_0409 // STACK_BUFFER_OVERRUN
+         | 0xC000_0025 // NONCONTINUABLE_EXCEPTION
+      );
+      if !is_fatal || LOGGED.swap(true, Ordering::AcqRel) {
+         return EXCEPTION_CONTINUE_SEARCH;
+      }
+      if let Some(path) = CRASH_PATH.get()
+         && let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+      {
+         let addr = unsafe { (*rec).address };
+         let fault = unsafe { describe_addr(addr) };
+         let info0 = unsafe { (*rec).info[0] };
+         let info1 = unsafe { (*rec).info[1] };
+         let _ = writeln!(
+            f,
+            "=== CRASH pid={} code={code:#010x} at {fault} info=[{info0:#x}, {info1:#x}] ===",
+            std::process::id()
+         );
+         let mut frames = [std::ptr::null_mut::<c_void>(); 24];
+         let n = unsafe { RtlCaptureStackBackTrace(0, 24, frames.as_mut_ptr(), std::ptr::null_mut()) } as usize;
+         for (i, &frame) in frames[..n.min(24)].iter().enumerate() {
+            let desc = unsafe { describe_addr(frame) };
+            let _ = writeln!(f, "  #{i:02}: {desc}");
+         }
+         let _ = f.flush();
+      }
+      EXCEPTION_CONTINUE_SEARCH
+   }
+
+   // Register as first-chance VEH so we log before Discord's crash handler terminates.
+   unsafe {
+      let _ = AddVectoredExceptionHandler(1, handler);
    }
 }
 

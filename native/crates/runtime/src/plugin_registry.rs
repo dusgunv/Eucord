@@ -107,14 +107,10 @@ fn parse(bytes: &[u8], origin: &str, loader: &str) -> Option<Releases> {
 }
 
 pub fn fetch() -> Releases {
-   for origin in ORIGINS {
-      if let Ok(bytes) = crate::fetch::get(&format!("{origin}/index.json"))
-         && let Some(list) = parse(&bytes, origin, VERSION)
-      {
-         return list;
-      }
-   }
-   log::info!("official plugin registry unavailable, using site catalog");
+   // Eucord uses its own native catalog (`update::ASSETS` -> `/catalog/plugins/index.json`)
+   // rather than upstream Sunbird WASM registries.
+   let _ = ORIGINS;
+   let _ = parse;
    Releases::default()
 }
 

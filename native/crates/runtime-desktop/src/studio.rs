@@ -204,6 +204,7 @@ pub fn start_if_local_assets_exist() {
    let has_assets = fs::read_dir(&dir)
       .ok()
       .is_some_and(|mut entries| entries.any(|entry| entry.is_ok()));
+   let has_badges = studio_badges_path().is_file();
    let has_wallpaper = find_saved_wallpaper().is_some();
    if has_wallpaper {
       let meta = fs::read_to_string(wallpaper_meta_path())
@@ -218,7 +219,7 @@ pub fn start_if_local_assets_exist() {
          wp.rev = wp.rev.wrapping_add(1);
       }
    }
-   if has_assets || has_wallpaper {
+   if has_assets || has_badges || has_wallpaper {
       let _ = crate::start_shell();
    }
 }
